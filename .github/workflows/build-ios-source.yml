@@ -1,0 +1,68 @@
+name: Build APEX OS IPA (source)
+
+on:
+  workflow_dispatch:
+    inputs:
+      game_wasm_url:
+        description: "Optional: direct URL to standalone game.wasm or game.zip (leave empty for source-only build)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apex-os-source-ipa
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Install dependencies
+        run: |
+          brew install xcodegen wasm-opt || true
+
+      - name: Fetch optional game code
+        if: inputs.game_wasm_url != ''
+        env:
+          GAME_URL: ${{ inputs.game_wasm_url }}
+        run: |
+          if [ -n "$GAME_URL" ]; then
+            mkdir -p "$RUNNER_TEMP/game"
+            curl -fL --retry 3 -o "$RUNNER_TEMP/game/input.bin" "$GAME_URL"
+            MAGIC="$(head -c4 "$RUNNER_TEMP/game/input.bin" | xxd -p)"
+            case "$MAGIC" in
+              504b*)       EXT=zip  ;;
+              0061736d*)   EXT=wasm ;;
+              *) echo "::error::Downloaded file is neither a zip nor a wasm"; exit 1 ;;
+            esac
+            mv "$RUNNER_TEMP/game/input.bin" "$RUNNER_TEMP/game/game.$EXT"
+            echo "MUGUET_GAME_WASM=$RUNNER_TEMP/game/game.$EXT" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build IPA
+        run: sh ./make-ios.sh --ipa
+        env:
+          MUGUET_GAME_WASM: ${{ env.MUGUET_GAME_WASM }}
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: APEX-OS-IPA
+          path: |
+            build/ApexOS.ipa
+            build/ApexOS.ipa.sha256
+          if-no-files-found: error
+          retention-days: 7
