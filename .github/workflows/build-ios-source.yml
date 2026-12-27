@@ -17,31 +17,40 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-14
-    timeout-minutes: 60
+    runs-on: macos-15
+    timeout-minutes: 90
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        timeout-minutes: 10
         with:
           lfs: true
 
-      - name: Install Rust toolchain and targets
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-ios
-
-      - name: Install dependencies
+      - name: Select latest Xcode
         run: |
-          brew install xcodegen wasm-opt || true
+          XC=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          echo "Using $XC"
+          sudo xcode-select -s "$XC/Contents/Developer"
+          xcodebuild -version
+
+      - name: Install Rust toolchain
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustup" toolchain install 1.98.1 --profile minimal
+          "$HOME/.cargo/bin/rustup" target add aarch64-apple-ios --toolchain 1.98.1
+
+      - name: Install xcodegen and binaryen
+        run: brew install xcodegen binaryen
 
       - name: Fetch optional game code
-        if: inputs.game_wasm_url != ''
         env:
           GAME_URL: ${{ inputs.game_wasm_url }}
         run: |
           if [ -n "$GAME_URL" ]; then
             mkdir -p "$RUNNER_TEMP/game"
             curl -fL --retry 3 -o "$RUNNER_TEMP/game/input.bin" "$GAME_URL"
+            # detect container by magic bytes: PK = zip, \0asm = wasm
             MAGIC="$(head -c4 "$RUNNER_TEMP/game/input.bin" | xxd -p)"
             case "$MAGIC" in
               504b*)       EXT=zip  ;;
@@ -54,8 +63,6 @@ jobs:
 
       - name: Build IPA
         run: sh ./make-ios.sh --ipa
-        env:
-          MUGUET_GAME_WASM: ${{ env.MUGUET_GAME_WASM }}
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
