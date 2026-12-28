@@ -1,12 +1,12 @@
-# Apex OS - project.yml
+# RUAMHUA CM - project.yml
 # Constantin Clerc (c22dev) - 0.1
 
-name: ApexOS
+name: RUAMHUACM
 options:
   deploymentTarget:
     iOS: "15.0"
 targets:
-  ApexOS:
+  RUAMHUACM:
     type: application
     platform: iOS
     sources:
@@ -18,11 +18,11 @@ targets:
       - path: Resources/ScriptHooks
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.apex.ios
-        PRODUCT_NAME: ApexOS
-        EXECUTABLE_NAME: apex-os
+        PRODUCT_BUNDLE_IDENTIFIER: com.ruamhuacm.ios
+        PRODUCT_NAME: RUAMHUACM
+        EXECUTABLE_NAME: ruamhuacm
         CODE_SIGN_STYLE: Automatic
-        CODE_SIGN_ENTITLEMENTS: ApexOS.entitlements
+        CODE_SIGN_ENTITLEMENTS: RUAMHUACM.entitlements
         INFOPLIST_FILE: Info.plist
         TARGETED_DEVICE_FAMILY: "1,2"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -36,4 +36,4 @@ targets:
         script: |
           set -e
           xcrun vtool -set-build-version ios 15.0 26.0 -replace -output "$TARGET_BUILD_DIR/$EXECUTABLE_PATH" \
-            "$SRCROOT/../target/ios/aarch64-apple-ios/release/apex-os"
+            "$SRCROOT/../target/ios/aarch64-apple-ios/release/ruamhuacm"

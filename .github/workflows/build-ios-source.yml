@@ -1,4 +1,4 @@
-name: Build APEX OS IPA (source)
+name: Build RUAMHUA CM IPA (source)
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: apex-os-source-ipa
+  group: ruamhuacm-source-ipa
   cancel-in-progress: true
 
 jobs:
@@ -67,9 +67,9 @@ jobs:
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: APEX-OS-IPA
+          name: RUAMHUACM-IPA
           path: |
-            build/ApexOS.ipa
-            build/ApexOS.ipa.sha256
+            build/RUAMHUACM.ipa
+            build/RUAMHUACM.ipa.sha256
           if-no-files-found: error
           retention-days: 7
